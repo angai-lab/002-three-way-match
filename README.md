@@ -1,7 +1,7 @@
 # 請求書の確認、案外ラクにできる。
 
 > 案外。 / ANGAI. — 複雑な仕事を、シンプルに。
-> SOLUTION #002
+> SOLUTION #002 / 記事: https://note.com/angai_lab/n/n99b271408f27
 
 ## これは何か
 
