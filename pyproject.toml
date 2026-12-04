@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "three-way-match"
+version = "0.1.0"
+description = "発注・納品・請求の明細を突き合わせて、合わない行だけを人に返すローカルツール"
+requires-python = ">=3.11"
+# defusedxml: 入れておくと openpyxl が自動で使い、細工されたXML(巨大展開攻撃)からブックの読み込みを守る
+dependencies = ["openpyxl==3.1.5", "defusedxml==0.7.1"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+# 同梱の架空の請求書(PDF・画像)を作り直すときだけ使う。道具の実行には要らない
+samples = ["reportlab>=4", "pillow>=10"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

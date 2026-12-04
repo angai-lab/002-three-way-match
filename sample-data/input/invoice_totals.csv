@@ -1,0 +1,4 @@
+﻿読み取りファイル,元の請求書,明細行数,税抜小計,消費税,税込合計
+read_shigyo.csv,seikyu_shigyo_2026-11.pdf,4,61513,6151,67664
+read_hikki.csv,seikyu_hikki_2026-11.eml,3,33000,3300,36300
+read_gazai.csv,seikyu_gazai_2026-11.png,3,75300,7530,82830

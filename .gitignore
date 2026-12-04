@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+out/
+.DS_Store
+# 自分のデータを誤って公開しないため、サンプル以外の入力は管理しない
+/input/
+/mywork/
+/config.toml
