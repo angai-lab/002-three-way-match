@@ -4,6 +4,32 @@
 > SOLUTION #002 / 記事: https://note.com/angai_lab/n/n99b271408f27
 > 前の回: #001 Excelの集計、案外自動化できる。 https://github.com/angai-lab/001-excel-csv-merge
 
+![AI が読み、プログラムが確かめ、人が決める。](docs/images/flow.png)
+
+仕入先から届いた請求書(PDF・スキャン・メール)を、発注と納品の記録に照らして、**合わない行だけ**を一覧にする道具です。
+手元の PC で動きます。道具そのものは無料です(MIT License)。請求書を AI に読ませる部分には、Claude Code の契約が要ります。
+
+**試すだけなら3行です**(Python 3.11 以上。サンプルの実行に Claude Code は要りません)。
+
+```sh
+git clone https://github.com/angai-lab/002-three-way-match.git && cd 002-three-way-match
+python3 -m venv .venv && source .venv/bin/activate && python -m pip install .
+cd sample-data && python -m three_way_match
+```
+
+| 知りたいこと | 読むところ |
+|---|---|
+| 自分の仕事に使えるか | この下の「向いている場面」と [docs/business-guide.md](docs/business-guide.md)(道具を入れる前に決めること) |
+| なぜ作ったか、順を追った使い方 | [記事(note)](https://note.com/angai_lab/n/n99b271408f27) |
+| 手順どおりに動かしたい | [動かす](#動かす) |
+| 設計と、どこまで確かめたか | [設計](#設計)、[docs/test-report.md](docs/test-report.md)、[制約・未検証事項](#制約未検証事項) |
+
+**向いている場面** — 請求書が PDF・紙・メールで届き、発注と納品の記録は Excel か CSV にあり、人が目で突き合わせている。
+
+**向いていない場面** — 請求書に発注番号が載っていない(突き合わせる手がかりが無く、使えません)。請求書の中身を社外の AI サービスに送れない(その場合は、データで届いた請求だけを AI なしで照合できます)。月に数百行を超える量(試していません)。
+
+**確かめた範囲** — 自動テスト 143件が合格(macOS・Python 3.15.0)。Windows・Linux と実物の請求書では試していません。くわしくは[制約・未検証事項](#制約未検証事項)。
+
 ## これは何か
 
 仕入先から届いた請求書を、自分たちの発注と納品の記録に照らして確かめるための道具です。
@@ -53,18 +79,25 @@ AI の読み取りは間違えることがある前提で作ってあり、**請
 
 ## 動かす
 
-必要なもの: Python 3.11 以上。請求書の読み取りには Claude Code。
+必要なもの: Python 3.11 以上(`python3 --version` で確かめられます)。サンプルの実行は、これだけで足ります。
+請求書の読み取りを自分で試すときと、自分の請求書を読ませるときに、Claude Code が要ります。
 
 ```sh
-# 1. 取得したフォルダに入り、専用の環境を作って道具を入れる
+# 1. 取得して、フォルダに入る
+git clone https://github.com/angai-lab/002-three-way-match.git
+cd 002-three-way-match
+
+# 2. そのフォルダで、専用の環境を作って道具を入れる
 python3 -m venv .venv
-source .venv/bin/activate          # Windows は  .venv\Scripts\activate
+source .venv/bin/activate          # Windows は  .venv\Scripts\activate (Windows は未検証です)
 python -m pip install .
 
-# 2. 架空のサンプルで実行する
+# 3. 環境を有効にしたまま、架空のサンプルで実行する
 cd sample-data
 python -m three_way_match
 ```
+
+git を使わない場合は、このページの上のほうにある緑の「Code」→「Download ZIP」で取得し、展開したフォルダで 2 から始めてください。
 
 `pip install` は、最初の1回だけインターネットから部品を取得します。ここで止まる場合は、ネットワークにつながっているか、会社の決まりで外部からの取得が止められていないかを確かめてください。道具そのものは、実行中に通信しません。
 
@@ -87,6 +120,8 @@ python -m three_way_match
 出力先: …/sample-data/out/2026-11
 人が確認する行は differences.xlsx の「要確認」に、除外した行とその理由は rejected.csv にあります。
 ```
+
+読み方: 11件のうち、そのまま通してよいのが「一致」の3件、届くのを待てばよいのが「納品待ち」の1件、人が見るのが「差異あり」6件と「確認不能」1件です。その下の行は、理由の内訳です(1件に複数の理由がつくことがあります)。言葉の意味は、下の「判定の読み方」にあります。
 
 `sample-data/out/2026-11/` に次のファイルができます。
 
