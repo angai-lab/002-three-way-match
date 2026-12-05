@@ -3,6 +3,7 @@
 > 案外。 / ANGAI. — 複雑な仕事を、シンプルに。
 > SOLUTION #002 / 記事: https://note.com/angai_lab/n/n99b271408f27
 > 前の回: #001 Excelの集計、案外自動化できる。 https://github.com/angai-lab/001-excel-csv-merge
+> 次の回: #003 写真付きの報告書、案外すぐ出せる。 https://github.com/angai-lab/003-site-photo-report
 
 ![AI が読み、プログラムが確かめ、人が決める。](docs/images/flow.png)
 
