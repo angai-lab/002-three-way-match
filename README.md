@@ -2,6 +2,7 @@
 
 > 案外。 / ANGAI. — 複雑な仕事を、シンプルに。
 > SOLUTION #002 / 記事: https://note.com/angai_lab/n/n99b271408f27
+> 前の回: #001 Excelの集計、案外自動化できる。 https://github.com/angai-lab/001-excel-csv-merge
 
 ## これは何か
 
