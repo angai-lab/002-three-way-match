@@ -70,10 +70,10 @@ $ python -m pytest -q
 | 環境 | 結果 |
 |---|---|
 | macOS 27.2.1 / Python 3.15.0 | 上のとおり合格 |
-| Windows | **未実施** |
-| Linux | **未実施** |
-| Python 3.11〜3.14 | **未実施**(`requires-python >= 3.11` としているが、動かして確かめたのは 3.15.0 だけ) |
-| GitHub Actions | **未実施**(設定をまだ入れていない。追って追加する) |
+| GitHub Actions(`.github/workflows/test.yml`)2026-12-05 | **合格**。Windows・macOS・Linux × Python 3.11 / 3.13 の6通りすべて 143 passed。[実行記録](https://github.com/angai-lab/002-three-way-match/actions/runs/47485974792) |
+| Windows | 自動テストは上のとおり合格。README の手順を人が通す確認(B14)は**未実施** |
+| Linux | 自動テストは上のとおり合格 |
+| Python 3.12 / 3.14 | **未実施**(3.11・3.13・3.15.0 では合格) |
 | `differences.xlsx` を Excel で開いての目視 | **未実施**(openpyxl で読み戻して中身を確認したのみ) |
 
 ## 性能・計測
@@ -190,7 +190,7 @@ Sonnet 5.5 に、説明書(README と Skill)だけを頼りに、受け取った
 
 ## 未検証事項・既知の制約
 
-- Windows・Linux・Python 3.11〜3.14、GitHub Actions、Excel での目視(上の表)。
+- Windows で README の手順を人が通す確認、Python 3.12 / 3.14、Excel での目視(上の表)。
 - 手作業と比べた削減時間([cost-benefit.md](cost-benefit.md))。
 - 実際の業務データでの試用。確認したのは架空データだけ。
 - 請求書の読み取りは、上の「試していないこと」のとおり。
