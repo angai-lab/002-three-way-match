@@ -2,8 +2,8 @@
 
 > 案外。 / ANGAI. — 複雑な仕事を、シンプルに。
 > SOLUTION #002 / 記事: https://note.com/angai_lab/n/n99b271408f27
-> 前の回: #001 Excel 30ファイルの集計を、コードを1行も書かずに納品した https://github.com/angai-lab/001-excel-csv-merge
-> 次の回: #003 月30件の写真付き報告書、Excelに1枚ずつ貼るのをやめた https://github.com/angai-lab/003-site-photo-report
+> 前の回: #001 Excel集計の依頼をAIで解く。30ファイルを1つの表に https://github.com/angai-lab/001-excel-csv-merge
+> 次の回: #003 写真付き報告書づくりの依頼をAIで解く。貼る作業をなくす https://github.com/angai-lab/003-site-photo-report
 
 ![AI が読み、プログラムが確かめ、人が決める。](docs/images/flow.png)
 
