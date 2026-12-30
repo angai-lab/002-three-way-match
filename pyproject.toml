@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "three-way-match"
-version = "0.1.1"
+version = "0.1.2"
 description = "発注・納品・請求の明細を突き合わせて、合わない行だけを人に返すローカルツール"
 requires-python = ">=3.11"
 # defusedxml: 入れておくと openpyxl が自動で使い、細工されたXML(巨大展開攻撃)からブックの読み込みを守る
