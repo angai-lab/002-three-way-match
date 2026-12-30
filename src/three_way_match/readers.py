@@ -15,7 +15,10 @@ class FileRejected(Exception):
 
 
 def read_table(path: Path, data: bytes, cfg: Config) -> tuple[list, list[tuple[int, list]]]:
-    """(見出し, [(行番号, 値のリスト), ...]) を返す。行番号は見出しを1行目とした番号。"""
+    """(見出し, [(行番号, 値のリスト), ...]) を返す。行番号は見出しを1行目とした番号。
+
+    CSV の行が見出しより長いときは長いまま返す。値の中のカンマで列がずれた印になるため。
+    """
     suffix = path.suffix.lower()
     if suffix == ".csv":
         rows = _read_csv(data, cfg)
@@ -30,6 +33,10 @@ def read_table(path: Path, data: bytes, cfg: Config) -> tuple[list, list[tuple[i
         raise FileRejected("中身が空です。見出し行もありません。")
     header = numbered[0][1]
     body = [(n, r) for n, r in numbered[1:] if not all(_empty(v) for v in r)]
+    if suffix == ".xlsx":
+        # Excel のセルは列の位置を持つので、値の中のカンマで列はずれない。見出しより右にあるのは
+        # 欄外のメモや書式だけのセルで、それを理由に正しい行を落とさないよう見出しの幅で切る
+        body = [(n, r[: len(header)]) for n, r in body]
     return header, body
 
 
@@ -53,14 +60,41 @@ def _read_csv(data: bytes, cfg: Config) -> list[list]:
             "UTF-8 か Shift_JIS で保存し直してください。"
         )
     rows: list[list] = []
+    width, line = 0, 1
     try:
-        for row in csv.reader(io.StringIO(text, newline="")):
+        # strict にしないと、閉じていない引用符の後ろが、ファイルの終わりまで1つの値になっても誤りにならない
+        reader = csv.reader(io.StringIO(text, newline=""), strict=True)
+        for row in reader:
+            if _swallowed(row, width):
+                raise FileRejected(_broken_quotes(line))
+            if not width and not all(_empty(v) for v in row):
+                width = len(row)  # 最初の空でない行が見出し
+            line = reader.line_num + 1
             rows.append(row)
             if len(rows) > cfg.max_rows + 1:
                 raise FileRejected(f"行数が上限({cfg.max_rows}行)を超えています。")
-    except csv.Error as e:
-        raise FileRejected(f"CSVの形式が壊れています: {e}") from None
+    except csv.Error:
+        raise FileRejected(_broken_quotes(line)) from None
     return rows
+
+
+def _swallowed(row: list, width: int) -> bool:
+    """閉じていない引用符が、続く行を1つの値に飲み込んだ形か。width は見出しの列の数(見出しの行を調べるときは 0)。
+
+    引用符が2つとも閉じ忘れだと、対になってしまい csv は誤りにしない。飲み込んだ値には、改行と1行分のカンマが残る。
+    どの行も見出しと同じ列の数なら、このどちらかに必ず当たる。備考の中の改行だけの値は当たらない。
+    """
+    commas = [v.count(",") for v in row if "\n" in v or "\r" in v]
+    return bool(commas) and ((0 < width < len(row)) or sum(commas) >= max(1, width - 1))
+
+
+def _broken_quotes(line: int) -> str:
+    # 値は書かない(この文は記録にも残る)
+    return (
+        f'引用符(")の対応が崩れています。メモ帳などで開いたときの {line}行目から始まる行を確かめてください。'
+        "閉じていない引用符があると、続く行が1つの値に飲み込まれて消えます。どこで行が切れるか決められないため、このファイルは読み込みません。"
+        "余分な引用符を消すか、値の終わりを引用符で閉じてください。値の中に改行とカンマの両方があるときは、どちらかを外してください。"
+    )
 
 
 def _read_xlsx(data: bytes, cfg: Config) -> list[list]:

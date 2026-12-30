@@ -112,8 +112,8 @@ def match(intake: Intake, cfg: Config) -> Outcome:
     # 除外された行がある組み合わせは、数字がそろっていない
     excluded = defaultdict(Counter)
     for rej in intake.rejects:
-        if rej.key:
-            excluded[rej.key][DOC_LABELS[rej.doc]] += 1
+        for key in rej.keys:
+            excluded[key][DOC_LABELS[rej.doc]] += 1
     failed = [DOC_LABELS[d] for d in intake.failed_docs]
 
     lines = []

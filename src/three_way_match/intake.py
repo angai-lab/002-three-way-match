@@ -46,6 +46,14 @@ class Reject:
     raw: dict = field(default_factory=dict)
     # 発注番号と商品コードが読めた行だけ持つ。照合で、その組み合わせを「確認不能」にするために使う
     key: tuple[str, str] | None = None
+    # 列がずれた行の、ありうる発注番号と商品コード。どの組み合わせかは、全部を読み終えてから決める
+    possible: tuple[set, set] | None = None
+    possible_keys: tuple = ()
+
+    @property
+    def keys(self) -> tuple:
+        """この行を除外したために、数字がそろわなくなる組み合わせ。"""
+        return (self.key,) if self.key else self.possible_keys
 
 
 @dataclass
@@ -77,7 +85,7 @@ class Intake:
         請求書の「合計」行のように害のないものが多いので、全件を確認不能にはしない。
         ただし一致と出た組み合わせに関係する行かもしれないので、件数は必ず人に見せる。
         """
-        return sum(1 for r in self.rejects if r.row is not None and r.key is None)
+        return sum(1 for r in self.rejects if r.row is not None and not r.keys)
 
     @property
     def failed_docs(self) -> list[str]:
@@ -141,12 +149,44 @@ def _map_header(header: list, spec: DocSpec) -> dict[str, int]:
     return mapping
 
 
-def _process_rows(spec: DocSpec, name: str, body, mapping: dict[str, int], records, rejects, cfg: Config) -> None:
+def _possible_codes(spec: DocSpec, row: list, extra: int, mapping: dict[str, int]) -> tuple[set, set]:
+    """列がずれた行の、ありうる発注番号と商品コード。
+
+    どこで値が割れたかは分からないが、ずれる幅は 0 から extra まで。1つに決めて外すと、数字の欠けた
+    本当の組み合わせが「一致」と出うるので、全部を候補にする。
+    """
+    def read(key: str) -> set:
+        parse, start = PARSERS[spec.column(key).type], mapping[key]
+        return {parse(cell) for cell in row[start:start + extra + 1] if not is_blank(cell)}
+
+    return read("order_no"), read("item_code")
+
+
+def _place_shifted_rows(records: dict, rejects: list[Reject]) -> None:
+    """列がずれた行を、ほかの行に実際にある組み合わせと結び付ける。"""
+    items = defaultdict(set)
+    for key in [r.key for rs in records.values() for r in rs] + [r.key for r in rejects if r.key]:
+        items[key[0]].add(key[1])
+    for r in rejects:
+        if r.possible:
+            orders, codes = r.possible
+            r.possible_keys = tuple(sorted((o, c) for o in orders for c in codes & items.get(o, set())))
+
+
+def _process_rows(spec: DocSpec, name: str, body, width: int, mapping: dict[str, int], records, rejects, cfg: Config) -> None:
     for rowno, row in body:
         raw = {
             key: ("" if idx >= len(row) or row[idx] is None else str(row[idx]))
             for key, idx in mapping.items()
         }
+        if len(row) > width:
+            # どの値がどの見出しのものか決められない。ずれた値で照合に進むと「金額差」など的外れな理由になる
+            rejects.append(Reject(
+                spec.name, name, rowno, "列数超過", reading.too_many_columns(width, len(row)), raw,
+                possible=_possible_codes(spec, row, len(row) - width, mapping),
+            ))
+            continue
+        # 列が少ない行は、行末の空欄が省かれただけのことがあるので、足りない列を空として読む
         values, problems = {}, []
         for col in spec.columns:
             idx = mapping.get(col.key)
@@ -278,7 +318,7 @@ def load(cfg: Config) -> Intake:
                 entry = totals.pop(path.name, None)
                 problem = None
                 if entry is not None:
-                    problem = reading.check(entry, body, mapping["amount"])
+                    problem = reading.check(entry, body, mapping["amount"], len(header))
                 elif path.name.startswith(cfg.reading_prefix):
                     # 検算を飛ばせる抜け道を作らない。読み取りの表は、控えがそろうまで照合に入れない
                     problem = (
@@ -291,7 +331,7 @@ def load(cfg: Config) -> Intake:
                     continue
                 if entry is not None:
                     reading_checked += 1
-            _process_rows(spec, shown, body, mapping, doc_records, rejects, cfg)
+            _process_rows(spec, shown, body, len(header), mapping, doc_records, rejects, cfg)
         if name == "invoices":
             for entry in totals.values():
                 # 控えにあるのに表が無い。読み取りが途中で止まったか、置き忘れ
@@ -302,6 +342,8 @@ def load(cfg: Config) -> Intake:
         doc_records = _isolate_duplicates(spec, doc_records, rejects)
         doc_records.sort(key=lambda r: (r.file, r.row))
         records[name] = doc_records
+
+    _place_shifted_rows(records, rejects)
 
     accepted = Counter(r.file for rs in records.values() for r in rs)
     for report in files:

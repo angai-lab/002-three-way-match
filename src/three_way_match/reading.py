@@ -59,6 +59,8 @@ def load_totals(cfg: Config) -> tuple[dict[str, Totals], bytes | None]:
     col = {key: index[header_key(label)] for key, label in HEADERS.items()}
     totals: dict[str, Totals] = {}
     for rowno, row in body:
+        if len(row) > len(header):
+            raise TotalsError(f"合計の控え({name})の {rowno}行目: {too_many_columns(len(header), len(row))}")
         cell = lambda key: row[col[key]] if col[key] < len(row) else None  # noqa: E731
         if is_blank(cell("file")):
             raise TotalsError(f"合計の控え({name})の {rowno}行目: 「読み取りファイル」が空です。")
@@ -84,7 +86,16 @@ def load_totals(cfg: Config) -> tuple[dict[str, Totals], bytes | None]:
     return totals, data
 
 
-def check(entry: Totals, body, amount_index: int) -> str | None:
+def too_many_columns(width: int, actual: int) -> str:
+    """見出しより列の多い行の、理由と直し方。"""
+    return (
+        f"列の数が見出しより多い行です(見出し {width}列、この行 {actual}列)。"
+        "金額などの値にカンマが入っていて、引用符で囲まれていない可能性があります。"
+        "値を引用符で囲むか、値の中のカンマを外してください。同じファイルのほかの行も確かめてください。"
+    )
+
+
+def check(entry: Totals, body, amount_index: int, width: int) -> str | None:
     """読み取った表が請求書の合計と合うか。合わなければ理由を返す。"""
     where = f"(元の請求書: {entry.source})" if entry.source else ""
     if entry.subtotal + entry.tax != entry.total:
@@ -99,6 +110,9 @@ def check(entry: Totals, body, amount_index: int) -> str | None:
         )
     total = Decimal(0)
     for rowno, row in body:
+        if len(row) > width:
+            # 列がずれたまま足すと、「小計と合わない」という的外れな理由になる
+            return f"{rowno}行目は、{too_many_columns(width, len(row))}{where}"
         cell = row[amount_index] if amount_index < len(row) else None
         try:
             if is_blank(cell):
