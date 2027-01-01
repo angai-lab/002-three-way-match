@@ -29,7 +29,7 @@ cd sample-data && python -m three_way_match
 
 **向いていない場面** — 請求書に発注番号が載っていない(突き合わせる手がかりが無く、使えません)。請求書の中身を社外の AI サービスに送れない(その場合はデータで届いた請求だけを AI なしで照合できます)。月に数百行を超える量(試していません)。
 
-**確かめた範囲** — 自動テスト 160件が合格(macOS・Python 3.15.0)。GitHub Actions では 0.1.0 が Windows・macOS・Linux × Python 3.11 / 3.13 で合格(0.1.2 は未実施)。実物の請求書では試していません。くわしくは[制約・未検証事項](#制約未検証事項)。
+**確かめた範囲** — 自動テスト 160件が合格(macOS・Python 3.15.0)。GitHub Actions では 0.1.0 が Windows・macOS・Linux × Python 3.11 / 3.13 で合格(0.1.2 は Windows・Linux で合格、macOS は動かず)。実物の請求書では試していません。くわしくは[制約・未検証事項](#制約未検証事項)。
 
 ## これは何か
 
@@ -347,7 +347,7 @@ Claude Code でこのツールを作った過程(つまずきと直し方、人�
 - 税率が複数ある請求書(軽減税率が混ざるもの)、税込の単価で書かれた請求書は試していません。控えに書く消費税は1つの数字です。
 - 端数処理は全体で1つです。仕入先ごとに変えることはできません。
 - 適格請求書の登録番号の確認と、受け取った PDF・メールの保存(電子帳簿保存法の要件)は扱いません。別に必要です。
-- 自動テストは GitHub Actions(`.github/workflows/test.yml`)で Windows・macOS・Linux × Python 3.11 / 3.13 の6通りに合格しています(0.1.0)。0.1.1 は Windows と Linux の4通りに合格し、macOS は未確認です。0.1.2 は macOS・Python 3.15.0 での合格だけです。Python 3.12 / 3.14 と、出力した Excel ファイルを Excel で開いての目視は未実施です。
+- 自動テストは GitHub Actions(`.github/workflows/test.yml`)で Windows・macOS・Linux × Python 3.11 / 3.13 の6通りに合格しています(0.1.0)。0.1.2 は Windows と Linux の4通りに合格しました。macOS の2通りは GitHub 側の機械が足りず動かなかったため、手元の macOS・Python 3.15.0 でだけ合格を確かめています。Python 3.12 / 3.14 と、出力した Excel ファイルを Excel で開いての目視は未実施です。
 - Windows で README の手順を人が通す確認はまだしていません。
 - 読み取りを試したのは架空の請求書3通(きれいな PDF・メール・軽いノイズのスキャン)と画質を落としたスキャンだけです。手書き・複数ページ・表の崩れた請求書・実物の請求書は試していません。
 - 手作業と比べた削減時間は測っていません。測り方は [docs/cost-benefit.md](docs/cost-benefit.md) と [docs/business-guide.md](docs/business-guide.md) に書きました。
